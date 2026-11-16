@@ -8,6 +8,7 @@ import useAuth from '../hooks/useAuth.js'
 
 function RemoteClubsProvider({ children }) {
   const [clubs, setClubs] = useState([])
+  const [uniqueMemberCount, setUniqueMemberCount] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [isMutating, setIsMutating] = useState(false)
@@ -20,6 +21,13 @@ function RemoteClubsProvider({ children }) {
     const controller = new AbortController()
     read.current = controller
     const ticket = ++version.current
+    // Read the public aggregate independently: a stats failure must not block the catalog.
+    void Promise.resolve().then(() => clubService.getUniqueMemberCount({ signal: controller.signal }))
+      .then((count) => {
+        if (!controller.signal.aborted && ticket === version.current) setUniqueMemberCount(count)
+      }).catch(() => {
+        if (!controller.signal.aborted && ticket === version.current) setUniqueMemberCount(null)
+      })
     if (!preserve) setStatus('loading')
     setError('')
     try {
@@ -46,7 +54,7 @@ function RemoteClubsProvider({ children }) {
     } catch (cause) { return { ok: false, message: errorMessage(cause), errors: cause.errors } }
     finally { lock.current = false; if (alive.current) setIsMutating(false) }
   }
-  return <ClubsContext.Provider value={{ clubs, status, error, reload, isMutating,
+  return <ClubsContext.Provider value={{ clubs, uniqueMemberCount, status, error, reload, isMutating,
     createClub: (input) => mutate(() => clubService.create(input)),
     updateClub: (id, input) => mutate(() => clubService.update(id, input)),
     deleteClub: (id) => mutate(() => clubService.archive(id)),

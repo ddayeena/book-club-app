@@ -30,7 +30,7 @@ const steps = [
 export default function HomePage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { clubs: allClubs } = useClubs()
+  const { clubs: allClubs, uniqueMemberCount } = useClubs()
   const clubs = allClubs.filter((club) => !club.archivedAt)
   const { requests, status } = useRequests()
   const [query, setQuery] = useState('')
@@ -97,7 +97,7 @@ export default function HomePage() {
         <ClubShelf clubs={clubs} />
       </section>
 
-      <CatalogStats clubs={clubs} />
+      <CatalogStats clubs={clubs} uniqueMemberCount={uniqueMemberCount} />
 
       {user && (
         <section className="welcome" aria-label="Ваш кабінет">

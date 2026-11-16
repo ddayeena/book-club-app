@@ -1,10 +1,9 @@
-export default function CatalogStats({ clubs }) {
+export default function CatalogStats({ clubs, uniqueMemberCount }) {
   const readingNow = clubs.filter((club) => club.currentBook).length
-  const totalMembers = clubs.reduce((sum, club) => sum + club.membersCount, 0)
   const items = [
     { value: clubs.length, label: 'Клубів у каталозі' },
     { value: readingNow, label: 'Читають книгу зараз' },
-    { value: totalMembers, label: 'Учасників разом' },
+    { value: uniqueMemberCount ?? '—', label: 'Учасників разом' },
   ]
 
   return (

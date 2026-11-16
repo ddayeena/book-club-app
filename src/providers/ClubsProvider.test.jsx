@@ -9,10 +9,11 @@ import { deferred } from '../test/deferred.js'
 import { ServiceError } from '../services/ServiceError.js'
 vi.mock('../services/dataSource.js', () => ({ isSupabaseData: true }))
 vi.mock('../hooks/useAuth.js', () => ({ default: vi.fn() }))
-vi.mock('../services/clubService.js', () => ({ clubService: { getAll: vi.fn(), create: vi.fn(), update: vi.fn(), archive: vi.fn() } }))
+vi.mock('../services/clubService.js', () => ({ clubService: { getAll: vi.fn(), getUniqueMemberCount: vi.fn(), create: vi.fn(), update: vi.fn(), archive: vi.fn() } }))
 function Probe() {
-  const { clubs, status, error, createClub, reload } = useClubs()
+  const { clubs, uniqueMemberCount, status, error, createClub, reload } = useClubs()
   return <><p>{status}</p><p>{error}</p>{clubs.map((club) => <p key={club.id}>{club.name}</p>)}
+    <output data-testid="members">{uniqueMemberCount ?? 'unknown'}</output>
     <button onClick={() => void createClub({ name: 'Новий' })}>Створити</button>
     <button onClick={() => void reload()}>Повтор</button>
   </>
@@ -21,6 +22,30 @@ beforeEach(() => {
   vi.resetAllMocks()
   useAuth.mockReturnValue({ user: { id: 'a' } })
   clubService.getAll.mockResolvedValue([])
+  clubService.getUniqueMemberCount.mockResolvedValue(0)
+})
+
+test('participant aggregate failure leaves the catalog available and reload retries the aggregate', async () => {
+  clubService.getAll.mockResolvedValue([{ id: 'c', name: 'Клуб', membersCount: 94 }])
+  clubService.getUniqueMemberCount.mockRejectedValueOnce(new Error('network')).mockResolvedValue(24)
+  render(<ClubsProvider><Probe /></ClubsProvider>)
+  expect(await screen.findByText('Клуб')).toBeInTheDocument()
+  expect(screen.getByText('success')).toBeInTheDocument()
+  expect(screen.getByTestId('members')).toHaveTextContent('unknown')
+  await userEvent.click(screen.getByText('Повтор'))
+  expect(await screen.findByText('24')).toBeInTheDocument()
+})
+
+test('a late participant count from a previous account cannot replace the current count', async () => {
+  const pending = deferred()
+  clubService.getUniqueMemberCount.mockReturnValueOnce(pending.promise).mockResolvedValue(2)
+  const view = render(<ClubsProvider><Probe /></ClubsProvider>)
+  await screen.findByText('success')
+  useAuth.mockReturnValue({ user: { id: 'b' } })
+  view.rerender(<ClubsProvider><Probe /></ClubsProvider>)
+  expect(await screen.findByText('2')).toBeInTheDocument()
+  await act(async () => { pending.resolve(94) })
+  expect(screen.getByTestId('members')).toHaveTextContent('2')
 })
 test('асинхронний каталог має початкове завантаження', async () => {
   const pending = deferred()

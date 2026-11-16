@@ -19,6 +19,25 @@ beforeEach(() => {
   useClubs.mockReturnValue({ clubs: [base], status: 'success', reload: vi.fn() })
 })
 function timeline() { return screen.getByRole('heading', { name: 'Найближчі зустрічі' }).closest('section') }
+
+test('home uses unique participants while keeping active club and reading totals unchanged', () => {
+  useClubs.mockReturnValue({ clubs: [
+    { ...base, membersCount: 2, currentBook: 'Роман' },
+    { ...base, id: 'b', name: 'Другий клуб', membersCount: 2 },
+    { ...base, id: 'archived', name: 'Архів', archivedAt: '2026-11-01', membersCount: 10, currentBook: 'Архівна книга' },
+  ], uniqueMemberCount: 3, status: 'success' })
+  mount('/')
+  const metric = (label) => screen.getByText(label, { selector: 'dt' }).parentElement.querySelector('dd')
+  expect(metric('Учасників разом')).toHaveTextContent(/^3$/)
+  expect(metric('Клубів у каталозі')).toHaveTextContent(/^2$/)
+  expect(metric('Читають книгу зараз')).toHaveTextContent(/^1$/)
+})
+
+test.each([null, 0])('home distinguishes an unavailable participant count from zero: %s', (uniqueMemberCount) => {
+  useClubs.mockReturnValue({ clubs: [base], uniqueMemberCount, status: 'success' })
+  mount('/')
+  expect(screen.getByText('Учасників разом').parentElement.querySelector('dd')).toHaveTextContent(uniqueMemberCount === null ? '—' : /^0$/)
+})
 test('home orders same-day meetings by exact instants and breaks ties by ID', () => {
   useClubs.mockReturnValue({ clubs: [
     { ...base, id: 'z', name: 'Пізня', nextMeeting: '2099-06-10', nextMeetingAt: '2099-06-10T18:00:00Z' },

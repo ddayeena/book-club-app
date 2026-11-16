@@ -27,6 +27,26 @@ beforeEach(() => {
   client = { rpc: vi.fn(() => query), from: vi.fn(() => query) }
   getSupabase.mockReturnValue(client)
 })
+
+test('unique participants use a public aggregate RPC, not membership rows or club totals', async () => {
+  response.data = 2
+  const signal = new AbortController().signal
+  expect(await clubService.getUniqueMemberCount({ signal })).toBe(2)
+  expect(client.rpc).toHaveBeenCalledWith('get_unique_club_member_count')
+  expect(query.abortSignal).toHaveBeenCalledWith(signal)
+  expect(client.from).not.toHaveBeenCalled()
+  response.data = 0
+  expect(await clubService.getUniqueMemberCount()).toBe(0)
+})
+
+test('invalid or unavailable participant aggregates never become a fabricated zero', async () => {
+  for (const data of [null, undefined, -1, 1.5, '2', NaN, []]) {
+    response.data = data
+    await expect(clubService.getUniqueMemberCount()).rejects.toThrow()
+  }
+  response = { data: null, error: { code: '42501' } }
+  await expect(clubService.getUniqueMemberCount()).rejects.toMatchObject({ code: '42501' })
+})
 test('каталог читає лише Supabase, не локальні чи демонстраційні записи', async () => {
   localStorage.setItem('bookclub.clubs.v1', JSON.stringify([ownClub]))
   response.data = [row]

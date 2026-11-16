@@ -26,6 +26,13 @@ function input(values) {
     format: v.format, language: v.language, meetings_per_month: v.meetingsPerMonth }
 }
 export const clubService = {
+  async getUniqueMemberCount({ signal } = {}) {
+    let query = getSupabase().rpc('get_unique_club_member_count')
+    if (signal) query = query.abortSignal(signal)
+    const value = await unwrap(query)
+    if (!Number.isSafeInteger(value) || value < 0) throw new ServiceError('Не вдалося прочитати кількість учасників.')
+    return value
+  },
   async getAll({ signal } = {}) {
     let query = getSupabase().rpc('list_clubs')
     if (signal) query = query.abortSignal(signal)
