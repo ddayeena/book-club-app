@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { genreColor } from '../../domain/genreColor.js'
+import { pluralizeUk } from '../../domain/pluralizeUk.js'
 
 // Полиця: кожен клуб це корінець книги. Висота залежить від кількості учасників.
 export default function ClubShelf({ clubs }) {
@@ -20,7 +21,7 @@ export default function ClubShelf({ clubs }) {
                 to={`/clubs/${encodeURIComponent(club.id)}`}
                 className="spine"
                 style={{ backgroundColor: color.spine, height: `${height}rem` }}
-                title={`${club.name}: ${club.membersCount} учасників`}
+                title={`${club.name}: ${club.membersCount} ${pluralizeUk(club.membersCount, ['учасник', 'учасники', 'учасників'])}`}
               >
                 <span>{club.name}</span>
               </Link>

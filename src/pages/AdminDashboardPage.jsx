@@ -5,6 +5,7 @@ import AdminFeedback from '../components/admin/AdminFeedback.jsx'
 import StatIcon from '../components/admin/StatIcon.jsx'
 import useAdminResource from '../hooks/useAdminResource.js'
 import { adminService } from '../services/adminService.js'
+import { pluralizeUk } from '../domain/pluralizeUk.js'
 
 const statuses = [
   ['pending', 'Очікують рішення'], ['approved', 'Схвалених заявок'],
@@ -47,7 +48,7 @@ export default function AdminDashboardPage() {
         <Detail label="Архівних клубів" value={stats.archived_clubs} to="/admin/clubs?state=archived" />
       </dl><p className="field-hint">Архівні клуби зберігають історію спільноти.</p></section></div>
       <section className="admin-detail-card admin-request-analysis" aria-label="Статуси заявок"><h2>Співвідношення статусів заявок</h2>
-        <p className="field-hint">За весь час · {number(stats.requests)} заявок</p>
+        <p className="field-hint">За весь час · {number(stats.requests)} {pluralizeUk(stats.requests ?? 0, ['заявка', 'заявки', 'заявок'])}</p>
         {requestTotal > 0 ? <div className="admin-request-chart" role="img" aria-label={statuses.map(([key, label]) => `${label}: ${number(stats['requests_' + key])}`).join('; ')}>
           {statuses.map(([key]) => <span key={key} className={`admin-chart-${key}`} style={{ width: `${Number(stats['requests_' + key] ?? 0) / requestTotal * 100}%` }} />)}
         </div> : <p className="admin-chart-empty">Заявок поки немає. Співвідношення з’явиться після першої заявки.</p>}

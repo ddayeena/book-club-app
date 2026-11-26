@@ -11,6 +11,7 @@ import { meetingParts } from '../domain/dates.js'
 import { formatMeetingTime, localDateTime } from '../domain/meetingValidation.js'
 import { firstName } from '../domain/people.js'
 import { genreColor } from '../domain/genreColor.js'
+import { pluralizeUk } from '../domain/pluralizeUk.js'
 
 const steps = [
   {
@@ -104,7 +105,7 @@ export default function HomePage() {
           <p>
             Вітаємо, <strong>{firstName(user.name)}</strong>.
             {status === 'success' && (
-              <> У вас {requests.length === 0 ? 'ще немає заявок' : `заявок: ${requests.length}`}.</>
+              <> У вас {requests.length === 0 ? 'ще немає заявок' : `${requests.length} ${pluralizeUk(requests.length, ['заявка', 'заявки', 'заявок'])}`}.</>
             )}
           </p>
           <div className="welcome-actions">
@@ -186,7 +187,7 @@ export default function HomePage() {
               {popular.map((club) => (
                 <li key={club.id}>
                   <Link to={`/clubs/${encodeURIComponent(club.id)}`}>{club.name}</Link>
-                  <span>{club.membersCount} учасників</span>
+                  <span>{club.membersCount} {pluralizeUk(club.membersCount, ['учасник', 'учасники', 'учасників'])}</span>
                 </li>
               ))}
             </ol>
@@ -219,7 +220,7 @@ export default function HomePage() {
                     <Link to={`/requests/${encodeURIComponent(request.id)}`}>
                       {clubName(request.clubId)}
                     </Link>
-                    <span>{request.weeklyHours} год на тиждень</span>
+                    <span>{request.weeklyHours} {pluralizeUk(request.weeklyHours, ['година', 'години', 'годин'])} на тиждень</span>
                   </li>
                 ))}
               </ul>

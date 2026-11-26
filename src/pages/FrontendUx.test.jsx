@@ -7,18 +7,36 @@ import ClubsListPage from './ClubsListPage.jsx'
 import ClubsGate from '../components/clubs/ClubsGate.jsx'
 import useClubs from '../hooks/useClubs.js'
 import useAuth from '../hooks/useAuth.js'
+import useRequests from '../hooks/useRequests.js'
+import { savedRequest } from '../test/fixtures.js'
 vi.mock('../hooks/useClubs.js', () => ({ default: vi.fn() }))
 vi.mock('../hooks/useAuth.js', () => ({ default: vi.fn() }))
-vi.mock('../hooks/useRequests.js', () => ({ default: () => ({ requests: [], status: 'success' }) }))
+vi.mock('../hooks/useRequests.js', () => ({ default: vi.fn() }))
 vi.mock('../hooks/useClubSelection.js', () => ({ default: () => ({ selectedId: null, selectClub: vi.fn() }) }))
 const base = { id: 'a', name: 'Перший клуб', genre: 'Проза', language: 'Українська', format: 'online', membersCount: 2, meetingsPerMonth: 1, ownerId: 'me', description: 'Клуб читачів', currentBook: null }
 function Probe() { const location = useLocation(); return <output data-testid="url">{location.search}</output> }
 function mount(url = '/clubs') { return render(<MemoryRouter initialEntries={[url]}><Routes><Route path="/" element={<ClubsGate><HomePage /></ClubsGate>} /><Route path="/clubs" element={<ClubsGate><ClubsListPage /></ClubsGate>} /></Routes><Probe /></MemoryRouter>) }
 beforeEach(() => {
+  useRequests.mockReturnValue({ requests: [], status: 'success' })
   useAuth.mockReturnValue({ user: { id: 'me', name: 'Читач', role: 'user' } })
   useClubs.mockReturnValue({ clubs: [base], status: 'success', reload: vi.fn() })
 })
 function timeline() { return screen.getByRole('heading', { name: 'Найближчі зустрічі' }).closest('section') }
+
+test.each([[1, 'учасник'], [4, 'учасники'], [11, 'учасників']])('home and shelf use the correct member form for %i', (count, word) => {
+  useClubs.mockReturnValue({ clubs: [{ ...base, membersCount: count }], status: 'success' })
+  mount('/')
+  const popular = screen.getByRole('heading', { name: 'Популярні клуби' }).parentElement
+  expect(within(popular).getByText(`${count} ${word}`)).toBeInTheDocument()
+  expect(screen.getByTitle(`${base.name}: ${count} ${word}`)).toHaveAttribute('href', '/clubs/a')
+})
+
+test('home greeting agrees with 21 applications and the reading time uses the singular hour', () => {
+  useRequests.mockReturnValue({ requests: Array.from({ length: 21 }, (_, index) => ({ ...savedRequest, id: String(index), clubId: base.id, weeklyHours: 1 })), status: 'success' })
+  mount('/')
+  expect(screen.getByRole('region', { name: 'Ваш кабінет' })).toHaveTextContent('У вас 21 заявка.')
+  expect(screen.getAllByText('1 година на тиждень')).toHaveLength(3)
+})
 
 test('home uses unique participants while keeping active club and reading totals unchanged', () => {
   useClubs.mockReturnValue({ clubs: [
