@@ -15,24 +15,27 @@ test('фільтр "лише читають" не показує клуби бе
   const result = selectClubs(frozen, { readingOnly: true })
 
   expect(result.every((club) => club.currentBook)).toBe(true)
+  expect(result.map((club) => club.id).sort()).toEqual(['club-001', 'club-003', 'club-004', 'club-005'])
   expect(result.map((club) => club.id)).not.toContain('club-002')
 })
 
 test('поєднує формат і жанр', () => {
   const online = selectClubs(frozen, { format: 'online' })
   expect(online.every((club) => club.format === 'online')).toBe(true)
+  expect(online.map((club) => club.id).sort()).toEqual(['club-002', 'club-004'])
 
   const result = selectClubs(frozen, { format: 'online', genre: 'Фентезі' })
   expect(result.map((club) => club.id)).toEqual(['club-004'])
 })
 
-test('сортує за найближчою зустріччю та кількістю учасників', () => {
+test('сортує повний навчальний каталог за legacy-датами та кількістю учасників', () => {
   const byMeeting = selectClubs(frozen, { sort: 'meeting-asc' })
   const dates = byMeeting.map((club) => club.nextMeeting)
   expect(dates).toEqual([...dates].sort())
+  expect(byMeeting.map((club) => club.id)).toEqual(['club-003', 'club-004', 'club-005', 'club-001', 'club-002', 'club-006'])
 
   const byMembers = selectClubs(frozen, { sort: 'members-desc' })
-  expect(byMembers[0].id).toBe('club-005')
+  expect(byMembers.map((club) => club.id)).toEqual(['club-005', 'club-001', 'club-004', 'club-003', 'club-006', 'club-002'])
 })
 
 test('не змінює вхідну колекцію', () => {

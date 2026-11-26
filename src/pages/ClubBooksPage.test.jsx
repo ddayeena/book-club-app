@@ -50,13 +50,22 @@ test('не замінює поточну книгу без явного ріше
   expect(bookService.start).toHaveBeenCalledWith('planned', 'current', 'planned')
   expect(reload).toHaveBeenCalledWith(true)
 })
-test('архівна полиця та чужий admin доступні тільки для читання', async () => {
-  useAuth.mockReturnValue({ user: { id: 'admin', role: 'admin' } })
-  useClubs.mockReturnValue({ clubs: [{ ...club, archivedAt: '2026-11-11' }], reload })
+test.each([
+  ['owner', 'user', false, true],
+  ['owner', 'user', true, false],
+  ['admin', 'admin', false, false],
+  ['admin', 'admin', true, false],
+])('bookshelf management for %s/%s, archived=%s is allowed=%s', async (id, role, archived, allowed) => {
+  useAuth.mockReturnValue({ user: { id, role } })
+  useClubs.mockReturnValue({ clubs: [{ ...club, archivedAt: archived ? '2026-11-11' : null }], reload })
   mount()
   await screen.findByText('Поточна книга')
-  expect(screen.queryByRole('button', { name: 'Редагувати' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Завершити читання' })).not.toBeInTheDocument()
+  expect(screen.queryAllByRole('button', { name: 'Редагувати' })).toHaveLength(allowed ? 2 : 0)
+  expect(screen.queryByRole('button', { name: 'Завершити читання' }) !== null).toBe(allowed)
+  expect(screen.queryByRole('button', { name: 'Додати книгу' }) !== null).toBe(allowed)
+  expect(bookService.save).not.toHaveBeenCalled()
+  expect(bookService.start).not.toHaveBeenCalled()
+  expect(bookService.complete).not.toHaveBeenCalled()
 })
 test('форма вимагає автора для нової книги', async () => {
   mount()

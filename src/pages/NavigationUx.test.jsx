@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useNavigate } from 'react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App.jsx'
 import useAuth from '../hooks/useAuth.js'
 import useClubs from '../hooks/useClubs.js'
@@ -34,8 +34,9 @@ beforeEach(() => {
   useAuth.mockReturnValue({ user: { id: 'reader', name: 'Читач', role: 'user' }, status: 'ready' })
   useClubs.mockReturnValue({ clubs: [club], status: 'success' })
 })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-test('account tabs survive lazy loading, provider changes and history navigation', async () => {
+test('account navigation shell survives lazy loading and history with mocked provider boundaries', async () => {
   mount('/my-clubs')
   await screen.findByRole('heading', { name: 'Клуби читача' })
   const tabs = screen.getByRole('navigation', { name: 'Особистий кабінет' })
@@ -74,17 +75,39 @@ test('header has About and a direct profile link, without requests or a profile 
 
 test('catalog selection reveals one actionable panel, reserves space and clears with the keyboard', async () => {
   const padding = document.documentElement.style.scrollPaddingBottom
+  let height = 120
+  const observe = vi.fn(), disconnect = vi.fn()
+  let resized
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    return { height: this.classList.contains('selection-bar') ? height : 0 }
+  })
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback) { resized = callback }
+    observe = observe
+    disconnect = disconnect
+  })
   mount('/clubs')
   expect(screen.queryByRole('complementary', { name: 'Заявка до вибраного клубу' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: `Обрати «${club.name}»` }))
   const panel = screen.getByRole('complementary', { name: 'Заявка до вибраного клубу' })
   expect(within(panel).getByText(club.name)).toBeInTheDocument()
   expect(within(panel).getByRole('link', { name: 'Оформити заявку' })).toHaveAttribute('href', '/requests/new?clubId=c')
-  expect(document.documentElement.style.scrollPaddingBottom).not.toBe('')
+  const spacer = screen.getByTestId('club-selection-space')
+  expect(document.documentElement.style.scrollPaddingBottom).toBe('144px')
+  expect(spacer.style.blockSize).toBe('144px')
+  expect(observe).toHaveBeenCalledWith(panel)
+  height = 200
+  act(() => resized())
+  expect(document.documentElement.style.scrollPaddingBottom).toBe('224px')
+  expect(spacer.style.blockSize).toBe('224px')
+  height = 180
+  act(() => window.dispatchEvent(new Event('resize')))
+  expect(document.documentElement.style.scrollPaddingBottom).toBe('204px')
   within(panel).getByRole('button', { name: 'Скасувати вибір' }).focus()
   await userEvent.keyboard('{Enter}')
   expect(screen.queryByRole('complementary', { name: 'Заявка до вибраного клубу' })).not.toBeInTheDocument()
   expect(document.documentElement.style.scrollPaddingBottom).toBe(padding)
+  expect(disconnect).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('button', { name: `Обрати «${club.name}»` })).toHaveFocus()
 })
 
@@ -95,14 +118,8 @@ test.each(['owner', 'member', 'archived'])('catalog cannot offer an application 
   expect(screen.queryByRole('link', { name: 'Оформити заявку' })).not.toBeInTheDocument()
 })
 
-test('guest application retains authentication and return destination', async () => {
-  useAuth.mockReturnValue({ user: null, status: 'ready' })
-  mount('/clubs')
-  await userEvent.click(screen.getByRole('button', { name: `Обрати «${club.name}»` }))
-  await userEvent.click(screen.getByRole('link', { name: 'Оформити заявку' }))
-  expect(await screen.findByRole('heading', { name: 'Вхід' })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Створення заявки' })).not.toBeInTheDocument()
-})
+// The guest -> login -> application scenario uses real providers and AuthPage
+// in App.providers.test.jsx rather than a mocked login heading here.
 
 test('an already selected club becoming archived removes the application panel', async () => {
   const view = mount('/clubs')
@@ -113,10 +130,14 @@ test('an already selected club becoming archived removes the application panel',
   expect(screen.queryByRole('link', { name: 'Оформити заявку' })).not.toBeInTheDocument()
 })
 
-test.each(['/profile', '/my-clubs', '/requests'])('account tabs are available after a direct load of %s', async (path) => {
+test.each([
+  ['/profile', 'Профіль читача'],
+  ['/my-clubs', 'Клуби читача'],
+  ['/requests', 'Заявки читача'],
+])('account tabs and the correct page are available after a direct load of %s', async (path, heading) => {
   mount(path)
   const tabs = screen.getByRole('navigation', { name: 'Особистий кабінет' })
   expect(within(tabs).getAllByRole('link')).toHaveLength(3)
   expect(tabs.querySelector('[aria-current="page"]')).toHaveAttribute('href', path)
-  await screen.findByRole('heading', { level: 1 })
+  expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
 })

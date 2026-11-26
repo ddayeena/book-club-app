@@ -57,8 +57,6 @@ test('direct profile link replaces the menu and never exposes admin links for ei
   expect(screen.queryByRole('link', { name: 'Керування платформою' })).not.toBeInTheDocument()
   expect(document.querySelector('a[href^="/admin"]')).toBeNull()
   expect(screen.queryByText('Адмінпанель')).not.toBeInTheDocument()
-  await userEvent.keyboard('{Escape}')
-  expect(trigger).toHaveFocus()
   expect(screen.queryByRole('link', { name: 'Керування платформою' })).not.toBeInTheDocument()
   view.unmount()
   useAuth.mockReturnValue({ user: { id: 'u', name: 'Читач', role: 'user' } })

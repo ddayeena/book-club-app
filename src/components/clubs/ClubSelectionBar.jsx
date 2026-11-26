@@ -23,7 +23,7 @@ export default function ClubSelectionBar({ club, onClear }) {
     }
   }, [club.name])
   return <>
-    <div ref={spacer} aria-hidden="true" />
+    <div ref={spacer} data-testid="club-selection-space" aria-hidden="true" />
     <aside ref={panel} className="selection-bar" aria-label="Заявка до вибраного клубу">
       <p className="selection-bar-name" role="status"><span>Обраний клуб</span><strong>{club.name}</strong></p>
       <Link to={`/requests/new?${new URLSearchParams({ clubId: club.id })}`} className="link-button">Оформити заявку</Link>

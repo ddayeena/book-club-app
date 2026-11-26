@@ -38,9 +38,13 @@ test('вхід нормалізує поля й не приймає службо
   await service.login({ email: ' READER@example.com ', password: 'secret123', role: 'admin' })
   expect(client.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'reader@example.com', password: 'secret123' })
 })
-test.each(['invalid_credentials', 'email_not_confirmed', 'over_email_send_rate_limit'])('помилка Auth %s має контрольоване повідомлення', async (code) => {
-  client.auth.signInWithPassword.mockResolvedValue({ error: { code } })
-  await expect(service.login({ email: 'reader@example.com', password: 'secret123' })).rejects.toMatchObject({ code })
+test.each([
+  ['invalid_credentials', 'Невірна пошта або пароль.'],
+  ['email_not_confirmed', 'Підтвердьте пошту перед входом.'],
+  ['over_email_send_rate_limit', 'Ліміт листів вичерпано. Спробуйте пізніше.'],
+])('помилка Auth %s має контрольоване повідомлення', async (code, message) => {
+  client.auth.signInWithPassword.mockResolvedValue({ error: { code, message: 'Internal upstream diagnostic' } })
+  await expect(service.login({ email: 'reader@example.com', password: 'secret123' })).rejects.toMatchObject({ code, message })
 })
 test('помилка профілю не надає прав за замовчуванням', async () => {
   profile = { data: null, error: {} }

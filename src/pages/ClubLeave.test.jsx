@@ -45,7 +45,7 @@ test('власник не бачить вихід навіть із роллю a
   render(tree())
   expect(screen.queryByRole('button', { name: 'Покинути клуб' })).not.toBeInTheDocument()
 })
-test('після виходу оновлює членство, зберігає історію та дозволяє нову заявку', async () => {
+test('після підтвердженого виходу перечитує членство, не змінює локальну проєкцію заявок та дозволяє нову заявку', async () => {
   const view = render(tree())
   reload.mockImplementationOnce(async () => {
     club = { ...club, isMember: false, membersCount: 1 }

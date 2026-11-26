@@ -42,7 +42,9 @@ test.each(['/clubs/c/discussions', '/clubs/c/discussions/new', '/clubs/c/discuss
   expect(discussionService.get).not.toHaveBeenCalled(); expect(discussionService.list).not.toHaveBeenCalled()
 })
 test('list direct URL/F5 loads, filters and preserves list query on round trip', async () => {
+  // Settle the real lazy route before the data/UI assertions start their deadline.
   mount('/clubs/c/discussions?book=b&page=2')
+  await act(async () => { await import('../routes/discussionPages.jsx') })
   await userEvent.click(await screen.findByRole('link', { name: topic.title }))
   await screen.findByText(comment.body)
   expect(screen.getByRole('link', { name: 'Назад до обговорень' })).toHaveAttribute('href', '/clubs/c/discussions?book=b&page=2')
@@ -50,7 +52,9 @@ test('list direct URL/F5 loads, filters and preserves list query on round trip',
 })
 test('list pagination and book filter reset page', async () => {
   discussionService.list.mockResolvedValue({ items: [topic], total: 21, can_create: true })
-  mount(); await screen.findByRole('link', { name: topic.title })
+  mount()
+  await act(async () => { await import('../routes/discussionPages.jsx') })
+  await screen.findByRole('link', { name: topic.title })
   await userEvent.click(screen.getByRole('button', { name: 'Наступна' }))
   await waitFor(() => expect(discussionService.list).toHaveBeenLastCalledWith('c', expect.objectContaining({ page: 2 })))
   await userEvent.selectOptions(await screen.findByLabelText('Книга'), 'b')

@@ -13,6 +13,7 @@ test('кожен жанр початкового каталогу має вла�
 test('невідомий жанр завжди отримує той самий колір із палітри', () => {
   expect(genreColor('Поезія')).toEqual(genreColor('Поезія'))
   expect(genreColor('Поезія').spine).toMatch(/^#[0-9a-f]{6}$/)
+  expect(['#d9482b', '#e0a62f', '#2a7f7f', '#7a3e65', '#4a7fb5', '#6b8f71']).toContain(genreColor('Поезія').spine)
 })
 
 test('ініціали й імʼя', () => {

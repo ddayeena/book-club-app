@@ -54,6 +54,8 @@ test('remove clears reference first; cleanup errors report saved state with a wa
   storage.remove.mockResolvedValue({ error: { code: 'network' } })
   const saved = await profileService.save(draft, { removeAvatar: true, previousAvatar: oldPath })
   expect(query.update).toHaveBeenCalledWith({ name: 'Читач', reminders_enabled: true, avatar_path: null })
+  expect(storage.remove).toHaveBeenCalledWith([oldPath])
+  expect(query.update.mock.invocationCallOrder[0]).toBeLessThan(storage.remove.mock.invocationCallOrder[0])
   expect(saved.warning).toContain('Профіль збережено')
 })
 test('fresh signed URLs expire in 120s and cannot be requested for another account', async () => {

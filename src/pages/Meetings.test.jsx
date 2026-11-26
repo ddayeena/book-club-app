@@ -37,7 +37,9 @@ test.each(['/clubs/c/meetings', '/clubs/c/meetings/new', '/clubs/c/meetings/m', 
   expect(meetingService.get).not.toHaveBeenCalled(); expect(meetingService.list).not.toHaveBeenCalled()
 })
 test('direct list URL/F5 loads data and navigates to private details', async () => {
+  // Settle the real lazy route before the data/UI assertions start their deadline.
   mount()
+  await act(async () => { await import('../routes/meetingPages.jsx') })
   await userEvent.click(await screen.findByRole('link', { name: meeting.title }))
   expect(await screen.findByRole('heading', { name: meeting.title, level: 1 })).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /Відкрити онлайн/ })).toHaveAttribute('href', meeting.meetingUrl)
@@ -110,16 +112,20 @@ test.each(['reader', 'admin'])('%s can read but not manage another owner meeting
   await screen.findByRole('heading', { name: meeting.title })
   expect(screen.queryByRole('button', { name: 'Скасувати зустріч' })).not.toBeInTheDocument()
 })
-test('outsider cannot load private details; direct admin edit is denied', () => {
+test('outsider cannot load private details; direct admin edit is denied', async () => {
   useAuth.mockReturnValue({ user: { id: 'stranger', name: 'Гість', role: 'user' }, status: 'ready' })
   useClubs.mockReturnValue({ clubs: [{ ...club, isMember: false }], status: 'success' })
   const view = mount('/clubs/c/meetings/m')
-  expect(screen.getByRole('heading', { name: 'Зустрічі доступні лише учасникам клубу' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Зустрічі доступні лише учасникам клубу' })).toBeInTheDocument()
   expect(meetingService.get).not.toHaveBeenCalled()
   view.unmount()
   useAuth.mockReturnValue({ user: { id: 'admin', name: 'Адмін', role: 'admin' }, status: 'ready' })
   mount('/clubs/c/meetings/m/edit')
+  expect(await screen.findByRole('heading', { name: 'Керувати зустрічами може лише власник активного клубу' })).toBeInTheDocument()
   expect(screen.queryByRole('form', { name: 'Форма зустрічі' })).not.toBeInTheDocument()
+  expect(meetingService.get).not.toHaveBeenCalled()
+  expect(meetingService.save).not.toHaveBeenCalled()
+  expect(meetingService.cancel).not.toHaveBeenCalled()
 })
 test.each(['past', 'cancelled'])('%s meetings remain read only after F5', async (status) => {
   meetingService.get.mockResolvedValue({ ...meeting, status, canManage: false })
