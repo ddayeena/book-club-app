@@ -64,7 +64,7 @@ function Details({ club, meetingId }) {
     {notice && <p role="status" className="flash">{notice}</p>}
     {error && !confirm && <p role="alert" className="form-alert">{error}</p>}
     {!meeting && !error && <p role="status">Завантаження зустрічі…</p>}
-    <AppButton variant="secondary" disabled={busy} onClick={refresh}>Оновити дані</AppButton>
+    {error && !confirm && <AppButton variant="secondary" disabled={busy} onClick={refresh}>Спробувати ще раз</AppButton>}
     {meeting && <section className="meeting-card" aria-label="Інформація про зустріч">
       <span className="meta-tag">{expired && meeting.status === 'upcoming' ? meetingStatuses.past : meetingStatuses[meeting.status]}</span>
       <p><time dateTime={meeting.startsAt}>{formatMeetingTime(meeting.startsAt)}</time> · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>

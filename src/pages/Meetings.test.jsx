@@ -153,7 +153,7 @@ test('detail read error supports retry after direct URL loading', async () => {
   expect(screen.getByText('Завантаження зустрічі…')).toBeInTheDocument()
   await act(async () => reject(new ServiceError('Немає зв’язку')))
   expect(screen.getByRole('alert')).toHaveTextContent('Немає зв’язку')
-  await userEvent.click(screen.getByRole('button', { name: 'Оновити дані' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Спробувати ще раз' }))
   await screen.findByRole('heading', { name: meeting.title })
 })
 

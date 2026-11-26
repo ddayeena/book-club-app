@@ -11,7 +11,7 @@ import useClubs from '../hooks/useClubs.js'
 
 export default function RequestsPage() {
   const { clubs } = useClubs()
-  const { requests, isMutating, reload } = useRequests()
+  const { requests, isMutating } = useRequests()
   const filters = useRequestFilters(requests, clubs)
   const { deleteWithConfirmation, confirmation } = useDeleteRequest()
 
@@ -44,9 +44,6 @@ export default function RequestsPage() {
 
       <div className="page-toolbar">
         <Link to="/requests/new" className="link-button">Створити заявку</Link>
-        <AppButton variant="secondary" disabled={isMutating} onClick={() => void reload()}>
-          Оновити дані
-        </AppButton>
       </div>
 
       <RequestFilters

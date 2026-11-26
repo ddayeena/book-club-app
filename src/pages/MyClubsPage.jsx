@@ -14,12 +14,11 @@ export default function MyClubsPage() {
     ['Участь в інших клубах', mine.filter((c) => !c.archivedAt && c.ownerId !== user.id)],
     ['Архівні клуби', mine.filter((c) => c.archivedAt)],
   ]
-  return <div className="personal-page"><p className="eyebrow">Ваша читацька спільнота</p><PageHeading title="Мої клуби" />
+  return <div className="personal-page"><p className="eyebrow">Ваша читацька спільнота</p>
+    <div className="page-head"><PageHeading title="Мої клуби" /><Link to="/clubs/new" className="link-button">Створити клуб</Link></div>
     <p className="page-lead">Клуби, які ви створили, та спільноти, до яких приєдналися.</p>
-    <nav className="personal-nav" aria-label="Особистий розділ"><Link to="/profile">Мій профіль</Link><Link to="/requests">Мої заявки</Link><Link to="/clubs/new">Створити клуб</Link></nav>
-    <div className="page-toolbar"><AppButton variant="secondary" disabled={status === 'loading'} onClick={() => void reload()}>Оновити клуби</AppButton></div>
     {status === 'loading' && <p role="status">Завантаження ваших клубів…</p>}
-    {status === 'error' && <p role="alert" className="form-alert">{error}</p>}
+    {status === 'error' && <><p role="alert" className="form-alert">{error}</p><AppButton onClick={() => void reload()}>Спробувати ще раз</AppButton></>}
     {status === 'success' && groups.map(([title, records]) => <section className="my-clubs-section" key={title} aria-label={title}>
       <h2>{title} <span className="personal-count">{records.length}</span></h2>
       {records.length ? <ul className="my-clubs-list">{records.map((club) => <li key={club.id}>

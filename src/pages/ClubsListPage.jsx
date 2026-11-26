@@ -7,11 +7,12 @@ import useAuth from '../hooks/useAuth.js'
 import useClubs from '../hooks/useClubs.js'
 import useClubFilters from '../hooks/useClubFilters.js'
 import useClubSelection from '../hooks/useClubSelection.js'
+import ClubSelectionBar from '../components/clubs/ClubSelectionBar.jsx'
 
 export default function ClubsListPage() {
   const { clubs } = useClubs()
   const { user } = useAuth()
-  const { selectedId, selectClub } = useClubSelection()
+  const { selectedId, selectClub, clearSelection } = useClubSelection()
   const activeClubs = clubs.filter((club) => !club.archivedAt)
   const filters = useClubFilters(activeClubs)
   const location = useLocation()
@@ -19,6 +20,8 @@ export default function ClubsListPage() {
   const requestSearch = selectedId
     ? `?${new URLSearchParams({ clubId: selectedId })}`
     : ''
+  const selectedClub = activeClubs.find((club) => club.id === selectedId)
+  const canApply = selectedClub && !selectedClub.isMember && selectedClub.ownerId !== user?.id
 
   return (
     <>
@@ -78,7 +81,7 @@ export default function ClubsListPage() {
           />
         </aside>
 
-        <section className="catalog-results" aria-label="Результати пошуку">
+        <section id="catalog-results" className="catalog-results" aria-label="Результати пошуку" tabIndex={-1}>
           <p role="status" className="results-count">
             Показано клубів: {filters.visibleClubs.length}
           </p>
@@ -91,13 +94,18 @@ export default function ClubsListPage() {
               ? 'Активних клубів поки немає.'
               : 'За цими фільтрами нічого не знайдено.'}
           />
-          <p className="results-footer">
+          {!canApply && <p className="results-footer">
             <Link to={`/requests/new${requestSearch}`} className="link-inline">
               Підготувати заявку на приєднання
             </Link>
-          </p>
+          </p>}
         </section>
       </div>
+      {canApply && <ClubSelectionBar club={selectedClub} onClear={() => {
+        clearSelection()
+        const target = document.getElementById(`select-club-${selectedId}`) ?? document.getElementById('catalog-results')
+        target?.focus({ preventScroll: true })
+      }} />}
     </>
   )
 }

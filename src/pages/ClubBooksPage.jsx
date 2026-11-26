@@ -97,7 +97,6 @@ function Bookshelf({ club }) {
     <div className="page-toolbar">
       {user && <Link to={`/clubs/${club.id}/polls`} className="link-button link-button-secondary">Голосування за книги</Link>}
       {canManage && <AppButton disabled={busy || status !== 'success'} onClick={() => { setEditor({ book: null }); setReplacement(null); setError('') }}>Додати книгу</AppButton>}
-      <AppButton variant="secondary" disabled={busy} onClick={refresh}>Оновити полицю</AppButton>
     </div>
     <div className="chip-group book-filters" role="group" aria-label="Статус книг">
       {[['all', 'Усі книги'], ...Object.entries(bookStatuses)].map(([value, label]) =>

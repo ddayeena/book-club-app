@@ -9,11 +9,13 @@ import RequestsProvider from '../../providers/RequestsProvider.jsx'
 import useAuth from '../../hooks/useAuth.js'
 import ClubsGate from '../clubs/ClubsGate.jsx'
 import NotificationsProvider from '../../providers/NotificationsProvider.jsx'
+import PersonalLayout from './PersonalLayout.jsx'
 
 function Shell() {
   const { user } = useAuth()
   const location = useLocation()
   const profilePage = /^\/(profile|notifications)\/?$/.test(location.pathname)
+  const personalPage = Boolean(user) && /^\/(profile|my-clubs|requests)(\/|$)/.test(location.pathname)
 
   return (
     <div className="site">
@@ -22,16 +24,17 @@ function Shell() {
         document.getElementById('main-content')?.focus()
       }}>Перейти до вмісту</a>
       <SiteHeader />
-      {/* Інший користувач означає іншу колекцію заявок, тому провайдер створюється заново. */}
-      <ContentProviders profilePage={profilePage} userId={user?.id ?? 'guest'}>
-        <main id="main-content" tabIndex={-1}>
-          <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageLoading />}>
-            {profilePage || location.pathname.replace(/\/$/, '') === '/my-clubs' || ['/login', '/register', '/logout'].includes(location.pathname)
-              ? <Outlet />
-              : <ClubsGate><Outlet /></ClubsGate>}
-          </Suspense></ErrorBoundary>
-        </main>
-      </ContentProviders>
+      <main id="main-content" tabIndex={-1}>
+        <PersonalLayout enabled={personalPage}>
+          <ContentProviders profilePage={profilePage || /^\/about\/?$/.test(location.pathname)} userId={user?.id ?? 'guest'}>
+            <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageLoading />}>
+              {profilePage || location.pathname.replace(/\/$/, '') === '/my-clubs' || ['/about', '/login', '/register', '/logout'].includes(location.pathname.replace(/\/$/, ''))
+                ? <Outlet />
+                : <ClubsGate><Outlet /></ClubsGate>}
+            </Suspense></ErrorBoundary>
+          </ContentProviders>
+        </PersonalLayout>
+      </main>
       <footer className="site-footer">
         <div className="site-footer-inner">
           <p>ReadHub. Навчальний проєкт: клуби, заявки, обговорення.</p>
@@ -59,12 +62,13 @@ export default function AppLayout() {
       document.getElementById('main-content')?.focus({ preventScroll: true })
     }
   }, [pathname, navigationType])
-  return <NotificationsProvider>{/^\/(profile|notifications)\/?$/.test(pathname) ? <Shell />
-    : <ClubsProvider><ClubSelectionProvider><Shell /></ClubSelectionProvider></ClubsProvider>}</NotificationsProvider>
+  return <NotificationsProvider><Shell /></NotificationsProvider>
 }
 function ContentProviders({ profilePage, userId, children }) {
   const { pathname } = useLocation()
   const needsRequests = pathname === '/' || /^\/requests(?:\/|$)/.test(pathname)
     || /^\/clubs\/[^/]+\/?$/.test(pathname) && pathname.replace(/\/$/, '') !== '/clubs/new'
-  return profilePage ? children : <RequestsProvider key={userId} enabled={needsRequests}>{children}</RequestsProvider>
+  return profilePage ? children : <ClubsProvider><ClubSelectionProvider>
+    <RequestsProvider key={userId} enabled={needsRequests}>{children}</RequestsProvider>
+  </ClubSelectionProvider></ClubsProvider>
 }

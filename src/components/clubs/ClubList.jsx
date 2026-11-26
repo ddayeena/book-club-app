@@ -21,6 +21,7 @@ export default function ClubList({
             selected={club.id === selectedId}
             onSelect={onSelect}
             isOwn={currentUserId !== null && club.ownerId === currentUserId}
+            showSelection={!club.archivedAt && !club.isMember && club.ownerId !== currentUserId}
           />
         </li>
       ))}

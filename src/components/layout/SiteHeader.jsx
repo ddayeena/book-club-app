@@ -9,7 +9,7 @@ export default function SiteHeader() {
   const links = [
     { to: '/', label: 'Головна', end: true },
     { to: '/clubs', label: 'Клуби' },
-    ...(user ? [{ to: '/requests', label: 'Мої заявки' }] : []),
+    { to: '/about', label: 'Про нас' },
   ]
 
   return (

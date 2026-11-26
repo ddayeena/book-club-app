@@ -20,14 +20,14 @@ beforeEach(() => {
   useRequests.mockReturnValue({ requests: [], status: 'success' })
 })
 test.each([
-  ['owner', 'user', false, false, 5, true],
-  ['member', 'user', true, false, 5, false],
+  ['owner', 'user', false, false, 4, true],
+  ['member', 'user', true, false, 4, false],
   ['outsider', 'user', false, false, 1, false],
-  ['admin', 'admin', false, false, 5, true],
+  ['admin', 'admin', false, false, 4, true],
   [null, null, false, false, 1, false],
-  ['owner', 'user', false, true, 5, true],
-  ['member', 'user', true, true, 5, false],
-  ['admin', 'admin', false, true, 5, true],
+  ['owner', 'user', false, true, 4, true],
+  ['member', 'user', true, true, 4, false],
+  ['admin', 'admin', false, true, 4, true],
   ['applicant', 'user', false, true, 2, false],
 ])('club life and management match %s/%s, membership=%s, archive=%s', (id, role, isMember, archived, count, manages) => {
   useAuth.mockReturnValue({ user: id ? { id, role } : null })
@@ -35,6 +35,9 @@ test.each([
   mount()
   const life = screen.getByRole('navigation', { name: 'Життя клубу' })
   expect(within(life).getAllByRole('link')).toHaveLength(count)
+  expect(within(life).getAllByRole('listitem')).toHaveLength(4)
+  expect(within(life).queryByRole('link', { name: 'Учасники' })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Ваша участь' })).queryByRole('link', { name: 'Учасники' }) !== null).toBe(count === 4)
   expect(within(life).getByRole('link', { name: 'Книги' })).toHaveAttribute('href', '/clubs/c/books')
   expect(Boolean(screen.queryByRole('region', { name: 'Керування клубом' }))).toBe(manages)
   if (manages) {
@@ -66,6 +69,70 @@ test('information and club links are not duplicated across blocks', () => {
   expect(screen.getAllByText('Зустрічей на місяць')).toHaveLength(1)
   expect(screen.getAllByText('Учасників')).toHaveLength(1)
   expect(screen.queryByRole('region', { name: 'Як приєднатися' })).not.toBeInTheDocument()
+})
+
+test('primary navigation precedes compact participation, reading information and separate management', () => {
+  mount()
+  const life = screen.getByRole('navigation', { name: 'Життя клубу' })
+  const participation = screen.getByRole('region', { name: 'Ваша участь' })
+  const reading = screen.getByRole('region', { name: 'Поточна книга' })
+  const management = screen.getByRole('region', { name: 'Керування клубом' })
+  for (const [before, after] of [[life, participation], [participation, reading], [reading, management]]) {
+    expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+  expect(participation).toHaveTextContent('Ви власник клубу.')
+  expect(within(participation).queryByRole('button', { name: 'Обрати й підготувати заявку' })).not.toBeInTheDocument()
+  expect(within(life).queryByRole('link', { name: 'Редагувати клуб' })).not.toBeInTheDocument()
+  for (const name of ['Книги', 'Голосування', 'Зустрічі', 'Обговорення']) {
+    const link = within(life).getByRole('link', { name })
+    expect(link).toHaveAccessibleDescription()
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  }
+})
+
+test('guest sees explanatory unavailable sections without private links or keyboard stops', () => {
+  useAuth.mockReturnValue({ user: null })
+  mount()
+  const life = screen.getByRole('navigation', { name: 'Життя клубу' })
+  const unavailable = life.querySelectorAll('[aria-disabled="true"]')
+  expect(unavailable).toHaveLength(3)
+  for (const item of unavailable) {
+    expect(item.querySelector('a, button, [tabindex]')).toBeNull()
+    expect(item).toHaveTextContent('Доступно учасникам клубу')
+  }
+})
+
+test.each([
+  ['owner', 'user', false, false],
+  ['owner', 'admin', false, false],
+  ['admin', 'admin', false, true],
+  ['owner', 'user', true, false],
+  ['owner', 'admin', true, false],
+  ['admin', 'admin', true, true],
+])('shared management tools for %s/%s, archived=%s show admin explanation=%s', (id, role, archived, showExplanation) => {
+  useAuth.mockReturnValue({ user: { id, role } })
+  useClubs.mockReturnValue({ clubs: [{ ...club, archivedAt: archived ? '2026-11-13' : null }] })
+  mount()
+  const management = screen.getByRole('region', { name: 'Керування клубом' })
+  const explanation = 'Як адміністратор, ви маєте доступ до інструментів керування цим клубом'
+  expect(within(management).queryByText(explanation) !== null).toBe(showExplanation)
+  if (!showExplanation) expect(management.querySelector('h2').parentElement.querySelector('p')).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Адміністрування' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Адміністрування' })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('link', { name: 'Вхідні заявки' })).toHaveLength(1)
+  expect(within(management).getByRole('link', { name: 'Вхідні заявки' })).toHaveAttribute('href', '/clubs/c/requests')
+  if (archived) {
+    expect(screen.getAllByRole('button', { name: 'Відновити клуб' })).toHaveLength(1)
+    expect(within(management).getByRole('button', { name: 'Відновити клуб' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Редагувати клуб' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Архівувати клуб' })).not.toBeInTheDocument()
+  } else {
+    expect(screen.getAllByRole('link', { name: 'Редагувати клуб' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Архівувати клуб' })).toHaveLength(1)
+    expect(within(management).getByRole('link', { name: 'Редагувати клуб' })).toHaveAttribute('href', '/clubs/c/edit')
+    expect(within(management).getByRole('button', { name: 'Архівувати клуб' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Відновити клуб' })).not.toBeInTheDocument()
+  }
 })
 test('current member keeps leave action outside management; outsider keeps join instructions', () => {
   useAuth.mockReturnValue({ user: { id: 'member', role: 'user' } })

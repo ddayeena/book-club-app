@@ -55,10 +55,10 @@ test('profile loads on navigation with a visible navigation and focused main', a
   mount()
   await userEvent.click(screen.getByRole('link', { name: 'Профіль' }))
   expect(await screen.findByRole('heading', { name: 'Особистий профіль' })).toBeInTheDocument()
-  // Profile uses its existing independent provider boundary, so main can remount.
+  // The main landmark and account tabs survive independent page providers.
   expect(screen.getByRole('main')).toHaveFocus()
   expect(state.personalLoads).toBe(1)
-  expect(screen.getByRole('navigation')).toBeVisible()
+  expect(screen.getByRole('navigation', { name: 'Особистий кабінет' })).toBeVisible()
 })
 
 test('nested lazy route opens directly and preserves returnTo after a fresh mount', async () => {

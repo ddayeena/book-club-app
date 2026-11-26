@@ -13,3 +13,9 @@ test('profile opens directly without mounting catalog or request providers', asy
   expect(await screen.findByLabelText('Ім’я')).toHaveValue('Reader')
   expect(screen.queryByText(/404:/)).not.toBeInTheDocument()
 })
+
+test('About is public and independent of unavailable catalog and request providers', () => {
+  render(<MemoryRouter initialEntries={['/about/']}><App /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Про ReadHub' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Знайти книжковий клуб' })).toHaveAttribute('href', '/clubs')
+})

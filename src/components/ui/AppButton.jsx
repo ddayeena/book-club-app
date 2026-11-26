@@ -1,4 +1,5 @@
 export default function AppButton({
+  id,
   children,
   type = 'button',
   variant = 'primary',
@@ -10,6 +11,7 @@ export default function AppButton({
 }) {
   return (
     <button
+      id={id}
       type={type}
       className={`app-button app-button-${variant}`}
       disabled={disabled}

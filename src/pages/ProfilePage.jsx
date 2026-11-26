@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import useAuth from '../hooks/useAuth.js'
 import PageHeading from '../components/ui/PageHeading.jsx'
 import AppButton from '../components/ui/AppButton.jsx'
@@ -41,13 +40,11 @@ function Profile({ user }) {
   const registered = user.registeredAt || profile?.createdAt
   return <div className="personal-page"><p className="eyebrow">Ваша читацька сторінка</p><PageHeading title="Мій профіль" />
     <p className="page-lead">Ваше ім’я, фото та особисті налаштування ReadHub.</p>
-    <nav className="personal-nav" aria-label="Особистий розділ"><Link to="/my-clubs">Мої клуби</Link><Link to="/requests">Мої заявки</Link></nav>
     {loading && <p role="status">Завантаження профілю…</p>}
     {error && <p role="alert" className="form-alert">{error}</p>}
     {notice && <p role="status" className="flash">{notice}</p>}
     {!loading && !profile && <AppButton onClick={reload}>Спробувати ще раз</AppButton>}
-    {profile && <div className="profile-card"><div className="profile-registration"><span>У ReadHub з {registered ? new Date(registered).toLocaleDateString('uk-UA') : '—'}</span>
-      <AppButton variant="ghost" disabled={busy} onClick={reload}>Оновити профіль</AppButton></div>
+    {profile && <div className="profile-card"><div className="profile-registration"><span>У ReadHub з {registered ? new Date(registered).toLocaleDateString('uk-UA') : '—'}</span></div>
       <ProfileForm key={revision} profile={profile} busy={busy} onSave={save} /></div>}
   </div>
 }

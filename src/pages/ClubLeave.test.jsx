@@ -38,7 +38,7 @@ afterEach(() => vi.restoreAllMocks())
 test('учасник бачить вихід безпосередньо на сторінці клубу', () => {
   render(tree())
   expect(screen.getByRole('button', { name: 'Покинути клуб' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Обрати й підготувати заявку' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Обрати й підготувати заявку' })).not.toBeInTheDocument()
 })
 test('власник не бачить вихід навіть із роллю admin', () => {
   useAuth.mockReturnValue({ user: { id: 'owner', role: 'admin' } })

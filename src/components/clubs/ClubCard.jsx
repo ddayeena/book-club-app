@@ -69,7 +69,7 @@ export default function ClubCard({ club, selected, onSelect, isOwn = false, show
         >
           {detailsOpen ? 'Згорнути опис' : 'Показати опис'}
         </AppButton>
-        {showSelection && <AppButton variant="secondary" aria-pressed={selected} onClick={() => onSelect(club.id)}>
+        {showSelection && <AppButton id={`select-club-${club.id}`} variant="secondary" aria-pressed={selected} onClick={() => onSelect(club.id)}>
           Обрати «{club.name}»
         </AppButton>}
         {showSelection && selected && <p className="selection-note">Обрано для заявки.</p>}

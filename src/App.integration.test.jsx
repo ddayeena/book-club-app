@@ -318,20 +318,21 @@ test('реєстрація створює обліковий запис і вх�
 
   expect(await screen.findByRole('heading', { level: 1, name: /Читайте разом/ }))
     .toBeInTheDocument()
-  expect(screen.getByText('Оксана Мельник')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Профіль' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Аватар: Оксана Мельник' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Вийти' })).toBeInTheDocument()
 })
 
 test('вихід повертає на головну й закриває розділ заявок', async () => {
   const user = renderApp('/')
   const header = within(await screen.findByRole('banner'))
-  expect(header.getByRole('link', { name: 'Мої заявки' })).toBeInTheDocument()
+  expect(header.getByRole('link', { name: 'Профіль' })).toHaveAttribute('href', '/profile')
 
   await user.click(header.getByRole('button', { name: 'Вийти' }))
 
-  // Account-scoped providers remount the shell; inspect the current header after logout.
+  // Logout removes access to the account while retaining the shared header.
   expect(await screen.findByRole('link', { name: 'Увійти' })).toBeInTheDocument()
-  expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Мої заявки' })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Профіль' })).not.toBeInTheDocument()
 })
 
 test('вихід із захищеної сторінки веде на головну, а не на вхід', async () => {

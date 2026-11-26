@@ -14,6 +14,7 @@ import ClubMembersPage from './pages/ClubMembersPage.jsx'
 import ClubRequestsPage from './pages/ClubRequestsPage.jsx'
 import RequireAdmin from './components/auth/RequireAdmin.jsx'
 import SessionLayout from './components/layout/SessionLayout.jsx'
+import AboutPage from './pages/AboutPage.jsx'
 
 const AdminLayout = lazyPage(() => import('./routes/adminPages.jsx'), 'AdminLayout')
 const AdminDashboardPage = lazyPage(() => import('./routes/adminPages.jsx'), 'AdminDashboardPage')
@@ -47,6 +48,7 @@ export default function App() {
       <Route element={<SessionLayout />}>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="logout" element={<LogoutPage />} />

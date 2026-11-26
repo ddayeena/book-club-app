@@ -23,7 +23,7 @@ const catalog = `/clubs?${filters}`
 const suffix = `?${new URLSearchParams({ returnTo: catalog })}`
 function Probe() { const location = useLocation(), navigate = useNavigate(); return <><output data-testid="navigation">{location.pathname}{location.search}</output><button onClick={() => navigate(-1)}>Browser back</button><button onClick={() => navigate(1)}>Browser forward</button></> }
 function mount(url) { return render(<MemoryRouter initialEntries={[url]}><App /><Probe /></MemoryRouter>) }
-function breadcrumb() { return within(screen.getByRole('main')).findByRole('link', { name: 'Клуби' }) }
+function breadcrumb() { return within(screen.getByRole('main')).findByRole('link', { name: 'До каталогу' }) }
 beforeEach(() => {
   useAuth.mockReturnValue({ user: { id: 'me', name: 'Читач', role: 'user' }, status: 'ready', refreshAccess: vi.fn() })
   useClubs.mockReturnValue({ clubs: [club, { ...club, id: 'other', name: 'Інший клуб', language: 'Англійська' }], status: 'success', reload: vi.fn().mockResolvedValue(undefined) })
@@ -104,5 +104,5 @@ test('saving a nested editor preserves context through imperative navigation', a
 test.each(['https://evil.test/', '//evil.test/', '/admin', '/clubs?returnTo=%2Fadmin', '/clubs/c'])('bad return URL %s falls back to catalog', async (returnTo) => {
   mount('/clubs/c?' + new URLSearchParams({ returnTo }))
   const content = await screen.findByRole('heading', { name: club.name })
-  expect(within(content.closest('article')).getByRole('link', { name: 'Клуби' })).toHaveAttribute('href', '/clubs')
+  expect(within(content.closest('article')).getByRole('link', { name: 'До каталогу' })).toHaveAttribute('href', '/clubs')
 })

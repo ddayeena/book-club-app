@@ -18,13 +18,14 @@ import { isSupabaseData } from '../services/dataSource.js'
 import LeaveClubButton from '../components/clubs/LeaveClubButton.jsx'
 import RestoreClubButton from '../components/clubs/RestoreClubButton.jsx'
 import { formatMeetingTime } from '../domain/meetingValidation.js'
+import ClubLifeNavigation from '../components/clubs/ClubLifeNavigation.jsx'
 
 export default function ClubDetailsPage() {
   const { clubId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
-  const { clubs, deleteClub, isMutating, reload } = useClubs()
+  const { clubs, deleteClub, isMutating } = useClubs()
   const { selectClub } = useClubSelection()
   const { requests, status } = useRequests()
   const { ask, confirmation } = useConfirmAction()
@@ -83,11 +84,7 @@ export default function ClubDetailsPage() {
 
   return (
     <article className="club-page">
-      <p className="breadcrumb">
-        <Link to="/clubs">Клуби</Link>
-        <span aria-hidden="true"> / </span>
-        <span>{club.name}</span>
-      </p>
+      <p className="breadcrumb"><Link to="/clubs" className="catalog-back"><span aria-hidden="true">← </span>До каталогу</Link></p>
 
       {notice && <p role="status" className="flash">{notice}</p>}
       {actionError && !confirmation && <p role="alert" className="form-alert">{actionError}</p>}
@@ -103,6 +100,24 @@ export default function ClubDetailsPage() {
         <PageHeading title={club.name} />
         <p className="page-lead">{club.description}</p>
       </header>
+
+      <ClubLifeNavigation club={club} canReadBooks={Boolean(!club.archivedAt || user)} canReadPolls={canReadPolls} canReadPrivateSections={canReadPrivateSections} />
+
+      <section className="club-participation" aria-labelledby="club-participation-title">
+        <div className="club-participation-status">
+          <h2 id="club-participation-title">Ваша участь</h2>
+          <p>{isOwner ? 'Ви власник клубу.' : club.isMember ? 'Ви учасник клубу.' : user?.role === 'admin' ? 'Адміністративний доступ · ви не учасник клубу.' : user ? 'Ви ще не учасник клубу.' : 'Для заявки потрібно увійти в обліковий запис.'}</p>
+          {club.archivedAt && <p className="field-hint">Клуб архівовано. Нові заявки недоступні.</p>}
+          {!isOwner && !club.isMember && !club.archivedAt && <section className="club-join-hint" aria-label="Як приєднатися">
+            <p>Розкажіть у заявці про свої читацькі інтереси. Стан розгляду — в особистому кабінеті.</p>
+          </section>}
+        </div>
+        <div className="club-participation-actions">
+          {isSupabaseData && canReadPrivateSections && <Link to={`/clubs/${club.id}/members`} className="link-inline">Учасники</Link>}
+          {isSupabaseData && user && <LeaveClubButton key={club.id + user.id} club={club} disabled={isMutating} />}
+          {!club.archivedAt && !club.isMember && !isOwner && <AppButton onClick={handlePrepareRequest}>Обрати й підготувати заявку</AppButton>}
+        </div>
+      </section>
 
       <div className="club-columns">
         <div className="club-story">
@@ -124,63 +139,25 @@ export default function ClubDetailsPage() {
             {!canReadPrivateSections && <p className="field-hint">Деталі зустрічей доступні учасникам клубу.</p>}
           </section>
 
-          <nav className="club-life" aria-labelledby="club-life-title">
-            <h2 id="club-life-title">Життя клубу</h2>
-            <ul className="club-life-links">
-              {(!club.archivedAt || user) && <li><Link to={`/clubs/${club.id}/books`} className="link-button link-button-secondary">Книги</Link></li>}
-              {canReadPolls && <li><Link to={`/clubs/${club.id}/polls`} className="link-button link-button-secondary">Голосування</Link></li>}
-              {canReadPrivateSections && <>
-                <li><Link to={`/clubs/${club.id}/meetings`} className="link-button link-button-secondary">Зустрічі</Link></li>
-                <li><Link to={`/clubs/${club.id}/discussions`} className="link-button link-button-secondary">Обговорення</Link></li>
-                {isSupabaseData && <li><Link to={`/clubs/${club.id}/members`} className="link-button link-button-secondary">Учасники</Link></li>}
-              </>}
-            </ul>
-          </nav>
-
-          {!isOwner && !club.isMember && !club.archivedAt && <section className="club-howto" aria-label="Як приєднатися">
-            <p className="eyebrow">Як приєднатися</p>
-            <ol>
-              <li>Натисніть «Обрати й підготувати заявку».</li>
-              <li>Розкажіть, чому цікавить клуб, і скільки часу готові приділяти.</li>
-              <li>Зберігайте й змінюйте заявку в розділі «Мої заявки».</li>
-            </ol>
-          </section>}
         </div>
-
-        <aside className="club-aside" aria-label="Деталі та дії">
+        <aside className="club-aside" aria-label="Деталі клубу">
           <dl className="fact-list">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+            {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
+        </aside>
+      </div>
 
-          <section className="club-action-group" aria-labelledby="club-participation-title">
-            <h2 id="club-participation-title">Ваша участь</h2>
-            <div className="club-actions">
-            {isSupabaseData && user && <>
-              {club.isMember && !isOwner && <p className="selection-note">Ви учасник клубу.</p>}
-              <LeaveClubButton key={club.id + user.id} club={club} disabled={isMutating} />
-            </>}
-            <AppButton onClick={handlePrepareRequest} disabled={Boolean(club.archivedAt || club.isMember || isOwner)}>
-              Обрати й підготувати заявку
-            </AppButton>
-            {!user && (
-              <p className="field-hint">Для заявки потрібно увійти в обліковий запис.</p>
-            )}
+          {canManage && (!club.archivedAt || isSupabaseData) && <section className="club-management" aria-labelledby="club-management-title">
+            <div>
+              <h2 id="club-management-title">Керування клубом</h2>
+              {!isOwner && user?.role === 'admin' && <p>Як адміністратор, ви маєте доступ до інструментів керування цим клубом</p>}
             </div>
-          </section>
-
-          {canManage && (!club.archivedAt || isSupabaseData) && <section className="club-action-group" aria-labelledby="club-management-title">
-            <h2 id="club-management-title">Керування клубом</h2>
-            <div className="club-actions">
+            <div className="club-management-actions">
             {isSupabaseData && canManage && <Link to={`/clubs/${club.id}/requests`} className="link-inline">Вхідні заявки</Link>}
             {isSupabaseData && canManage && <RestoreClubButton key={club.id + user.id} club={club} />}
             {canManage && !club.archivedAt && (
               <>
-                <Link to={`/clubs/${encodeURIComponent(club.id)}/edit`} className="link-button link-button-secondary">
+                <Link to={`/clubs/${encodeURIComponent(club.id)}/edit`} className="club-management-link">
                   Редагувати клуб
                 </Link>
                 <AppButton variant="danger" onClick={handleDelete} disabled={isMutating}>
@@ -190,12 +167,6 @@ export default function ClubDetailsPage() {
             )}
             </div>
           </section>}
-          <div className="club-actions club-utilities">
-            {isSupabaseData && user && <AppButton variant="secondary" disabled={isMutating} onClick={() => void reload(true)}>Оновити дані клубу</AppButton>}
-            <Link to="/clubs" className="link-inline">До каталогу</Link>
-          </div>
-        </aside>
-      </div>
     </article>
   )
 }
